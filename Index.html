@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <title>প্রত্যয়নপত্র জেনারেটর</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Hind Siliguri', 'SolaimanLipi', sans-serif;
+      background: #e9ecef;
+      color: #111;
+    }
+
+    .control-panel {
+      max-width: 1150px;
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #1b4332;
+    }
+    .grid-school {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      background: #f8f9fa;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 1px solid #dee2e6;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #333;
+    }
+    .field input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #ced4da;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .students-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .student-card {
+      border: 1px solid #ced4da;
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .student-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #0b5ed7;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .grid-student {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: #198754; color: #fff; }
+    .btn-primary:hover { background: #157347; }
+    .btn-secondary { background: #0d6efd; color: #fff; }
+    .btn-secondary:hover { background: #0b5ed7; }
+    .btn-outline { background: #fff; border: 1px solid #6c757d; color: #333; }
+    .btn-danger { background: #dc3545; color: #fff; padding: 4px 10px; font-size: 12px; }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 2px solid #f0f0f0;
+      align-items: center;
+    }
+    #statusMsg {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f5132;
+    }
+
+    .preview-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 10px 0 40px;
+    }
+
+    .a4-landscape {
+      width: 297mm;
+      height: 210mm;
+      background: #f5e6c8;
+      padding: 7mm;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      overflow: hidden;
+    }
+
+    .outer-border {
+      width: 100%;
+      height: 100%;
+      border: 4px solid #8b3a1e;
+      outline: 2px dashed #b85d19;
+      outline-offset: -8px;
+      padding: 4mm;
+      position: relative;
+      background: #f6e8cc;
+    }
+
+    .inner-border {
+      width: 100%;
+      height: 100%;
+      border: 2px solid #7a2e16;
+      padding: 4.5mm 9mm;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .corner {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: #6b2410;
+      border-style: solid;
+      z-index: 2;
+    }
+    .corner.tl { top: 2px; left: 2px; border-width: 3px 0 0 3px; }
+    .corner.tr { top: 2px; right: 2px; border-width: 3px 3px 0 0; }
+    .corner.bl { bottom: 2px; left: 2px; border-width: 0 0 3px 3px; }
+    .corner.br { bottom: 2px; right: 2px; border-width: 0 3px 3px 0; }
+
+    /* গণপ্রজাতন্ত্রী বাংলাদেশ সরকার লোগো (CSS + HTML) */
+    .govt-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 3px solid #006a4e;
+      outline: 2px solid #c8102e;
+      outline-offset: -5px;
+      background: #ffffff;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .govt-badge-star {
+      font-size: 9px;
+      line-height: 1;
+      color: #d97706;
+      font-weight: 700;
+    }
+    .govt-badge-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #006a4e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 1px 0;
+    }
+    .govt-badge-sun {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f42a41;
+    }
+    .govt-badge-txt {
+      font-size: 7.5px;
+      font-weight: 700;
+      line-height: 1;
+      color: #006a4e;
+    }
+
+    /* ভিতরের জলছাপ লোগো (CSS + HTML, 100% দৃশ্যমান) */
+    .watermark-box {
+      position: absolute;
+      top: 55%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 215px;
+      height: 215px;
+      border-radius: 50%;
+      border: 5px solid rgba(107, 45, 92, 0.22);
+      outline: 2px solid rgba(107, 45, 92, 0.16);
+      outline-offset: -10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      z-index: 1;
+      color: rgba(92, 42, 78, 0.24);
+      padding: 12px;
+    }
+    .wm-top {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .wm-books {
+      display: flex;
+      gap: 8px;
+      margin: 4px 0 6px;
+    }
+    .wm-book {
+      width: 40px;
+      height: 48px;
+      border: 2.5px solid rgba(92, 42, 78, 0.25);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .wm-bottom {
+      font-size: 12px;
+      font-weight: 700;
+      border-top: 2px solid rgba(92, 42, 78, 0.22);
+      padding-top: 4px;
+      width: 85%;
+    }
+
+    .cert-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-header {
+      text-align: center;
+      line-height: 1.28;
+    }
+    .govt-logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .govt-title { font-size: 13px; font-weight: 600; }
+    .dpe-title { font-size: 14px; font-weight: 700; }
+    .school-name { font-size: 19.5px; font-weight: 700; color: #111; margin: 1px 0; }
+    .school-sub { font-size: 13px; font-weight: 600; }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: -6px;
+    }
+
+    .title-banner-wrap {
+      text-align: center;
+      margin: 2px 0 6px;
+    }
+    .title-banner {
+      display: inline-block;
+      background: #e6b89c;
+      border: 2px solid #7a2e16;
+      padding: 3px 28px;
+      font-size: 20.5px;
+      font-weight: 700;
+      border-radius: 4px;
+      box-shadow: 2px 2px 0 #7a2e16;
+    }
+
+    .body-text {
+      font-size: 16px;
+      line-height: 1.95;
+      font-weight: 500;
+      text-align: justify;
+      text-justify: inter-word;
+    }
+    .body-para {
+      margin: 0 0 6px 0;
+      text-align: justify;
+      text-justify: inter-word;
+    }
+    .fill-line {
+      font-weight: 700;
+      border-bottom: 1.5px dotted #333;
+      padding: 0 5px;
+      color: #000;
+    }
+
+    .bottom-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 6px;
+    }
+    .sign-box {
+      width: 205px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .sign-line {
+      border-top: 1.5px solid #222;
+      margin-bottom: 4px;
+    }
+
+    .qr-center-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .qr-holder {
+      background: #ffffff;
+      padding: 4px;
+      border: 1.5px solid #5c4018;
+      border-radius: 4px;
+      min-width: 82px;
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-caption {
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: #222;
+      line-height: 1.2;
+    }
+    .mobile-text {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    @media print {
+      .control-panel { display: none !important; }
+      body { background: #fff !important; }
+      .preview-wrapper { padding: 0; gap: 0; }
+      .a4-landscape {
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-landscape:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="control-panel">
+    <div class="panel-header">
+      <h2>প্রত্যয়নপত্র জেনারেটর (সর্বোচ্চ ১ থেকে ১০ জন শিক্ষার্থী)</h2>
+      <div>
+        <button class="btn btn-outline" onclick="loadFromSheet()">শিট থেকে তথ্য আনুন</button>
+      </div>
+    </div>
+
+    <div class="grid-school">
+      <div class="field">
+        <label>বিদ্যালয়ের নাম</label>
+        <input type="text" id="schoolName" oninput="renderAll()">
+      </div>
+      <div class="field">
+        <label>উপজেলা</label>
+        <input type="text" id="upazila" oninput="renderAll()">
+      </div>
+      <div class="field">
+        <label>জেলা</label>
+        <input type="text" id="district" oninput="renderAll()">
+      </div>
+      <div class="field">
+        <label>বিদ্যালয় প্রতিষ্ঠার সাল</label>
+        <input type="text" id="established" oninput="renderAll()">
+      </div>
+      <div class="field">
+        <label>বিদ্যালয় কোড</label>
+        <input type="text" id="schoolCode" oninput="renderAll()">
+      </div>
+      <div class="field">
+        <label>প্রধান শিক্ষকের মোবাইল</label>
+        <input type="text" id="mobileNo" oninput="renderAll()">
+      </div>
+    </div>
+
+    <div class="students-toolbar">
+      <strong>শিক্ষার্থীর তালিকা (<span id="studentCountLabel">0</span>/১০ জন)</strong>
+      <button class="btn btn-secondary" onclick="addStudentRow()">+ শিক্ষার্থী যোগ করুন</button>
+    </div>
+
+    <div id="studentsFormContainer"></div>
+
+    <div class="actions-bar">
+      <button class="btn btn-primary" onclick="saveAndDownloadPdf()">A4 Landscape PDF তৈরি ও ডাউনলোড লিংক পান</button>
+      <button class="btn btn-outline" onclick="window.print()">সরাসরি প্রিন্ট করুন (A4 Landscape)</button>
+      <span id="statusMsg"></span>
+    </div>
+  </div>
+
+  <div class="preview-wrapper" id="previewContainer"></div>
+
+  <script>
+    let studentsData = [];
+
+    window.onload = function() {
+      loadFromSheet();
+    };
+
+    function loadFromSheet() {
+      document.getElementById('statusMsg').textContent = 'শিট থেকে তথ্য লোড হচ্ছে...';
+      google.script.run.withSuccessHandler(function(data) {
+        document.getElementById('schoolName').value = data.school.name || '';
+        document.getElementById('upazila').value = data.school.upazila || '';
+        document.getElementById('district').value = data.school.district || '';
+        document.getElementById('established').value = data.school.established || '';
+        document.getElementById('schoolCode').value = data.school.code || '';
+        document.getElementById('mobileNo').value = data.school.mobile || '';
+
+        studentsData = (data.students || []).slice(0, 10);
+        if (studentsData.length === 0) {
+          addStudentRow();
+        } else {
+          renderStudentForms();
+          renderAll();
+        }
+        document.getElementById('statusMsg').textContent = 'তথ্য লোড সম্পন্ন হয়েছে।';
+      }).getInitialData();
+    }
+
+    function addStudentRow() {
+      if (studentsData.length >= 10) {
+        alert('একসাথে সর্বোচ্চ ১০ জন শিক্ষার্থীর প্রত্যয়নপত্র তৈরি করা যাবে।');
+        return;
+      }
+      const nextNum = String(studentsData.length + 1).padStart(2, '0');
+      studentsData.push({
+        name: '',
+        father: '',
+        mother: '',
+        address: '',
+        className: '৫ম',
+        roll: nextNum,
+        year: '২০২৬',
+        serial: nextNum
+      });
+      renderStudentForms();
+      renderAll();
+    }
+
+    function removeStudentRow(idx) {
+      if (studentsData.length <= 1) {
+        alert('অন্তত ১ জন শিক্ষার্থীর তথ্য থাকতে হবে।');
+        return;
+      }
+      studentsData.splice(idx, 1);
+      renderStudentForms();
+      renderAll();
+    }
+
+    function updateStudentField(idx, key, val) {
+      studentsData[idx][key] = val;
+      renderCertificatePagesOnly();
+    }
+
+    function renderStudentForms() {
+      const container = document.getElementById('studentsFormContainer');
+      document.getElementById('studentCountLabel').textContent = studentsData.length;
+      container.innerHTML = '';
+
+      studentsData.forEach((st, idx) => {
+        const card = document.createElement('div');
+        card.className = 'student-card';
+        card.innerHTML = `
+          <div class="student-card-head">
+            <span>শিক্ষার্থী #${idx + 1}</span>
+            <button class="btn btn-danger" onclick="removeStudentRow(${idx})">মুছুন</button>
+          </div>
+          <div class="grid-student">
+            <div class="field">
+              <label>শিক্ষার্থীর নাম</label>
+              <input type="text" value="${escapeAttr(st.name)}" oninput="updateStudentField(${idx}, 'name', this.value)">
+            </div>
+            <div class="field">
+              <label>পিতার নাম</label>
+              <input type="text" value="${escapeAttr(st.father)}" oninput="updateStudentField(${idx}, 'father', this.value)">
+            </div>
+            <div class="field">
+              <label>মাতার নাম</label>
+              <input type="text" value="${escapeAttr(st.mother)}" oninput="updateStudentField(${idx}, 'mother', this.value)">
+            </div>
+            <div class="field">
+              <label>ঠিকানা</label>
+              <input type="text" value="${escapeAttr(st.address)}" oninput="updateStudentField(${idx}, 'address', this.value)">
+            </div>
+            <div class="field">
+              <label>শ্রেণি</label>
+              <input type="text" value="${escapeAttr(st.className)}" oninput="updateStudentField(${idx}, 'className', this.value)">
+            </div>
+            <div class="field">
+              <label>রোল</label>
+              <input type="text" value="${escapeAttr(st.roll)}" oninput="updateStudentField(${idx}, 'roll', this.value)">
+            </div>
+            <div class="field">
+              <label>কোন সালে অধ্যয়নরত</label>
+              <input type="text" value="${escapeAttr(st.year)}" oninput="updateStudentField(${idx}, 'year', this.value)">
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      document.getElementById('studentCountLabel').textContent = studentsData.length;
+      renderCertificatePagesOnly();
+    }
+
+    function renderCertificatePagesOnly() {
+      const school = {
+        name: document.getElementById('schoolName').value || 'বিদ্যালয়ের নাম',
+        upazila: document.getElementById('upazila').value || 'উপজেলা',
+        district: document.getElementById('district').value || 'জেলা',
+        established: document.getElementById('established').value || '',
+        code: document.getElementById('schoolCode').value || '',
+        mobile: document.getElementById('mobileNo').value || ''
+      };
+
+      const preview = document.getElementById('previewContainer');
+      preview.innerHTML = '';
+
+      studentsData.slice(0, 10).forEach((st, idx) => {
+        const serialNo = st.serial || String(idx + 1).padStart(2, '0');
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'a4-landscape page-break';
+        pageDiv.innerHTML = buildCertificateInnerHtml(school, st, serialNo, idx);
+        preview.appendChild(pageDiv);
+
+        const qrPayload = [
+          `Name: ${st.name || 'N/A'}`,
+          `Class: ${st.className || 'N/A'}`,
+          `Roll: ${st.roll || 'N/A'}`,
+          `Year: ${st.year || 'N/A'}`,
+          `School: ${school.name}`
+        ].join(' | ');
+
+        const qrContainer = document.getElementById(`qr-${idx}`);
+        qrContainer.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrContainer, {
+            text: unescape(encodeURIComponent(qrPayload)),
+            width: 74,
+            height: 74,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+    }
+
+    function buildCertificateInnerHtml(school, st, serialNo, idx) {
+      return `
+        <div class="outer-border">
+          <div class="inner-border">
+            <div class="corner tl"></div>
+            <div class="corner tr"></div>
+            <div class="corner bl"></div>
+            <div class="corner br"></div>
+
+            <div class="watermark-box">
+              <div class="wm-top">সবার জন্য মানসম্মত শিক্ষা</div>
+              <div class="wm-books">
+                <div class="wm-book">ক</div>
+                <div class="wm-book">অ</div>
+              </div>
+              <div class="wm-bottom">প্রাথমিক শিক্ষা অধিদপ্তর</div>
+            </div>
+
+            <div class="cert-content">
+              <div class="top-header">
+                <div class="govt-logo-wrap">
+                  <div class="govt-badge">
+                    <div class="govt-badge-star">&#9733;</div>
+                    <div class="govt-badge-circle"><div class="govt-badge-sun"></div></div>
+                    <div class="govt-badge-txt">বাংলাদেশ</div>
+                  </div>
+                </div>
+                <div class="govt-title">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</div>
+                <div class="dpe-title">প্রাথমিক শিক্ষা অধিদপ্তর</div>
+                <div class="school-name">${escapeHtml(school.name)}</div>
+                <div class="school-sub">উপজেলা: ${escapeHtml(school.upazila)}, জেলা: ${escapeHtml(school.district)}।</div>
+                <div class="school-sub">বিদ্যালয় প্রতিষ্ঠার সাল: ${escapeHtml(school.established)} &nbsp;|&nbsp; বিদ্যালয় কোড: ${escapeHtml(school.code)}</div>
+              </div>
+
+              <div class="meta-row">
+                <div>ক্রমিক নং: <span class="fill-line">${escapeHtml(serialNo)}</span></div>
+                <div>তারিখ: <span class="fill-line">${getBanglaDate()}</span></div>
+              </div>
+
+              <div class="title-banner-wrap">
+                <div class="title-banner">প্রত্যয়নপত্র</div>
+              </div>
+
+              <div class="body-text">
+                <p class="body-para">
+                  এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <span class="fill-line">${escapeHtml(st.name || '........................................')}</span>,
+                  পিতা: <span class="fill-line">${escapeHtml(st.father || '............................')}</span>,
+                  মাতা: <span class="fill-line">${escapeHtml(st.mother || '............................')}</span>,
+                  ঠিকানা: <span class="fill-line">${escapeHtml(st.address || '........................................')}</span>।
+                  সে এই বিদ্যালয়ে <span class="fill-line">${escapeHtml(st.year || '........')}</span> শিক্ষাবর্ষে
+                  <span class="fill-line">${escapeHtml(st.className || '........')}</span> শ্রেণিতে অধ্যয়ন করছে।
+                  তার শ্রেণি শিখন মূল্যায়ন সন্তোষজনক।
+                </p>
+                <p class="body-para">
+                  আমি তার সর্বাত্মক সাফল্য কামনা করি।
+                </p>
+              </div>
+
+              <div class="bottom-section">
+                <div class="sign-box">
+                  <div class="sign-line"></div>
+                  শ্রেণি শিক্ষক
+                </div>
+
+                <div class="qr-center-box">
+                  <div class="qr-holder" id="qr-${idx}"></div>
+                  <div class="qr-caption">
+                    ${escapeHtml(st.name || '')}<br>
+                    শ্রেণি: ${escapeHtml(st.className || '')} | রোল: ${escapeHtml(st.roll || '')}
+                  </div>
+                </div>
+
+                <div class="sign-box">
+                  <div class="sign-line"></div>
+                  প্রধান শিক্ষক
+                  <div class="mobile-text">মোবাইল নং ${escapeHtml(school.mobile)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveAndDownloadPdf() {
+      const statusEl = document.getElementById('statusMsg');
+      statusEl.textContent = 'A4 Landscape PDF তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...';
+
+      const cloneWrapper = document.getElementById('previewContainer').cloneNode(true);
+      const origCanvases = document.querySelectorAll('#previewContainer .qr-holder canvas');
+      const clonedHolders = cloneWrapper.querySelectorAll('.qr-holder');
+
+      origCanvases.forEach((canvas, i) => {
+        if (clonedHolders[i]) {
+          const img = document.createElement('img');
+          img.src = canvas.toDataURL('image/png');
+          img.style.width = '74px';
+          img.style.height = '74px';
+          clonedHolders[i].innerHTML = '';
+          clonedHolders[i].appendChild(img);
+        }
+      });
+
+      const fileName = 'Prottoyon_Potro_' + new Date().toISOString().slice(0, 10);
+
+      google.script.run.withSuccessHandler(function(res) {
+        statusEl.innerHTML = `PDF তৈরি সম্পন্ন! <a href="${res.downloadUrl}" target="_blank">ডাউনলোড করুন</a> | <a href="${res.url}" target="_blank">Drive এ দেখুন</a>`;
+      }).withFailureHandler(function(err) {
+        statusEl.textContent = 'ত্রুটি: ' + err.message;
+      }).generateLandscapePdf(cloneWrapper.innerHTML, fileName);
+    }
+
+    function getBanglaDate() {
+      const d = new Date();
+      const map = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+      const str = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+      return str.replace(/[0-9]/g, m => map[m]);
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(text) {
+      return escapeHtml(text).replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
